@@ -1,73 +1,101 @@
-const Contact=require('../models/Contact');
+const Contact = require("../models/Contact");
 
-exports.getContacts=async (req,res) => {
+exports.createContact = async (req, res, next) => {
+  try {
+    const contact = await Contact.create({
+      name: req.body.name,
+      email: req.body.email,
+      phone: req.body.phone,
+      address: req.body.address,
+      userId: req.user.id,
+      image: req.file?.path || "",
+    });
 
-    try{
-        const {q, favourite} =req.query;
-
-        let filter={user:req.userId};
-        if(q) filter.name = {$regex:q , $options: 'i'};
-
-        if(favourite) filter.favourite = favourite === 'true';
-
-        const contacts = await Contact.find(filter).sort({name:1});
-
-        res.json(contacts);
-    } catch (err) { res.status(500).json({error: err.message});}
+    res.json(contact);
+  } catch (err) {
+    next(err);
+  }
 };
 
-exports.addContact = async (req, res) => {
-    try {
-        const {name, email, phone, address} = req.body;
-
-        const contact =await Contact.create({
-            user:req.userId, name, email, phone, address,
-        });
-
-        res.status(201).json(contact);
-
-    } catch (err) {res.status(500).json({error:err.message});}
+exports.getContactById = async (req, res, next) => {
+  try {
+    const contact = await Contact.findOne({ _id: req.params.id, userId: req.user.id });
+    if (!contact) return res.status(404).json({ message: "Contact not found" });
+    res.json(contact);
+  } catch (err) {
+    next(err);
+  }
 };
 
-exports.getContact= async (req, res) => {
-    try {
-        const contact= await Contact.findOne({ _id:req.params.id, user:req.userId});
-        
-        if(!contact) return res.status(404).json({msg: 'Not Found'});
-
-        res.json(contact);
-    } catch(err) {res.status(500).json({error: err.message});}
-
+exports.getContactCount = async (req, res, next) => {
+  try {
+    const count = await Contact.countDocuments({ userId: req.user.id });
+    res.json({ count });
+  } catch (err) {
+    next(err);
+  }
 };
 
-exports.editContact = async(req, res) => {
-    try {
-        const contact=await Contact.findOneAndUpdate(
-            {_id:req.params.id, user: req.userId }, req.body,{new: true} );
+exports.getContacts = async (req, res, next) => {
+  try {
+    const { search = "", page = 1, limit = 10, fav } = req.query;
 
-            if(!contact) return res.status(404).json({msg: 'Not Found'});
+    const query = {
+      userId: req.user.id,
+      name: { $regex: search, $options: "i" },
+    };
 
-            res.json(contact);       
-    } catch(err) {res.status(500).json({error: err.message});}
-}
+    if (fav === "true") query.isFavourite = true;
 
-exports.deleteContact =async (req, res) => {
-    try {
-        const contact=await Contact.findOneAndDelete({_id:req.params.id, user: req.userId});
-        
-        if(!contact) res.status(404).json({msg: 'Not Found'});
+    const contacts = await Contact.find(query)
+      .skip((page - 1) * limit)
+      .limit(Number(limit))
+      .sort({ createdAt: -1 });
 
-        res.json({msg: 'Contact Deleted'});
-    } catch(err) {res.status(500).json({error: err.message});}
+    const total = await Contact.countDocuments(query);
+
+    res.json({ contacts, total });
+  } catch (err) {
+    next(err);
+  }
 };
 
-exports.favContact = async (req, res) => {
-    try {
-        const contact = await Contact.findOneAndUpdate (
-            {_id:req.params.id, user: req.userId}, {favourite: req.body.favourite}, {new: true});
+exports.updateContact = async (req, res, next) => {
+  try {
+    const contact = await Contact.findByIdAndUpdate(
+      req.params.id,
+      {
+        name: req.body.name,
+        email: req.body.email,
+        phone: req.body.phone,
+        address: req.body.address,
+        ...(req.file && { image: req.file.path }),
+      },
+      { new: true }
+    );
 
-            if(!contact) return res.status(404).json({msg: 'Not Found'});
+    res.json(contact);
+  } catch (err) {
+    next(err);
+  }
+};
 
-            res.json(contact);
-    } catch(err) {res.status(500).json({error: err.message});}
+exports.deleteContact = async (req, res, next) => {
+  try {
+    await Contact.findByIdAndDelete(req.params.id);
+    res.json({ message: "Deleted" });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.toggleFavourite = async (req, res, next) => {
+  try {
+    const contact = await Contact.findById(req.params.id);
+    contact.isFavourite = !contact.isFavourite;
+    await contact.save();
+    res.json(contact);
+  } catch (err) {
+    next(err);
+  }
 };

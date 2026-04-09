@@ -9,15 +9,21 @@ export default function DashBoard() {
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
+    useEffect(() => {
+        if (!localStorage.getItem("token")) {
+            navigate("/login");
+        }
+    }, []);
+
     const fetchContacts = async () => {
         try {
             const res = await axios.get('/contacts', {
                 params: {
-                    q,
-                    favourite: showFavorites ? 'true' : undefined,
+                    search: q,
+                    fav: showFavorites ? 'true' : undefined,
                 },
             });
-            setContacts(res.data);
+            setContacts(res.data.contacts);
         } catch (err) {
             setError('Failed to load Contacts');
         }
@@ -39,7 +45,7 @@ export default function DashBoard() {
 
     const toggleFavorite = async (id, current) => {
         try {
-            await axios.patch(`/contacts/${id}/favourite`, { favourite: !current });
+            await axios.patch(`/contacts/${id}/fav`, { favourite: !current });
             fetchContacts();
         } catch (err) {
             alert('Failed to update Favourites');
@@ -62,8 +68,8 @@ export default function DashBoard() {
                 />
                 <button
                     className={`px-5 py-2 rounded font-semibold transition ${showFavorites
-                            ? "bg-[#c68642] text-white hover:bg-[#8d5524]"
-                            : "bg-white text-[#8d5524] border border-[#c68642] hover:bg-[#e0cda9]"
+                        ? "bg-[#c68642] text-white hover:bg-[#8d5524]"
+                        : "bg-white text-[#8d5524] border border-[#c68642] hover:bg-[#e0cda9]"
                         }`}
                     onClick={() => setShowFavorites(!showFavorites)}
                 >
@@ -106,27 +112,18 @@ export default function DashBoard() {
                                     <td>{c.phone}</td>
                                     <td>
                                         <button
-                                            onClick={() => toggleFavorite(c._id, c.favourite)}
-                                            className={`px-3 py-1 rounded text-xl transition ${c.favourite ? 'bg-yellow-300 text-yellow-800' : 'bg-gray-200 text-gray-500'
+                                            onClick={() => toggleFavorite(c._id, c.isFavourite)}
+                                            className={`px-3 py-1 rounded text-xl transition ${c.isFavourite
+                                                    ? 'bg-yellow-300 text-yellow-800'
+                                                    : 'bg-gray-200 text-gray-500'
                                                 }`}
-                                            title={c.favourite ? "Remove from favourites" : "Add to favourites"}
                                         >
-                                            {c.favourite ? '★' : '☆'}
+                                            {c.isFavourite ? '★' : '☆'}
                                         </button>
                                     </td>
                                     <td>
-                                        <button
-                                            onClick={() => navigate(`/edit/${c._id}`)}
-                                            className="text-[#8d5524] border border-[#c68642] px-3 py-1 rounded mr-2 hover:bg-[#e0cda9] transition"
-                                        >
-                                            Edit
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(c._id)}
-                                            className="text-white bg-red-500 px-3 py-1 rounded hover:bg-red-700 transition"
-                                        >
-                                            Delete
-                                        </button>
+                                        <button onClick={() => navigate(`/edit/${c._id}`)}>Edit</button>
+                                        <button onClick={() => handleDelete(c._id)}>Delete</button>
                                     </td>
                                 </tr>
                             ))

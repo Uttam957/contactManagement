@@ -1,22 +1,24 @@
-require('dotenv').config();
+const express = require("express");
+const dotenv = require("dotenv");
+const cors = require("cors");
+const connectDB = require("./config/db");
+const errorHandler = require("./middleware/errorMiddleware");
 
-const express=require('express');
-const mongoose=require('mongoose');
-const cors=require('cors');
+dotenv.config();
+connectDB();
 
-const app=express();
-const port = process.env.PORT || 5000;
+const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/contacts', require('./routes/contacts'));
-
-mongoose.connect(process.env.MONGO_URL)
-.then(()=> app.listen(port, ()=> console.log('Backend Connected on 5000')))
-.catch(err => console.log(err));
-
 app.get("/", (req, res) => {
-  res.redirect("https://contactmanagement-frontend.onrender.com")
+  res.send("API is running...");
 });
+
+app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/contacts", require("./routes/contactRoutes"));
+
+app.use(errorHandler);
+
+app.listen(5000, () => console.log("Server running"));

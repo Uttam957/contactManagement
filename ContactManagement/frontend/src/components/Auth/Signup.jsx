@@ -10,10 +10,10 @@ export default function Signup() {
     async function handleSubmit(e) {
         e.preventDefault();
         try {
-            await axios.post('/auth/signup', form);
+            await axios.post('/auth/register', form);
             navigate('/login');
         } catch (err) {
-            setError(err.response?.data.msg || 'Sign up error');
+            setError(err.response?.data?.message || 'Sign up error');
         }
     }
 

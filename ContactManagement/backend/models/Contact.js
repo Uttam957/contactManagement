@@ -1,12 +1,19 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
-const ContactSchema=new mongoose.Schema ({
-    user: {type:mongoose.Schema.Types.ObjectId, ref:'User', required:true},
-    name: {type:String, required:true},
-    email: {type:String},
-    phone: {type:String},
-    address: {type:String},
-    favourite: {type:Boolean,default:false},
-});
+const contactSchema = new mongoose.Schema(
+  {
+    name: String,
+    email: String,
+    phone: String,
+    address: String,
+    isFavourite: { type: Boolean, default: false },
+    image: String,
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+  },
+  { timestamps: true }
+);
 
-module.exports=mongoose.model('Contact', ContactSchema);
+module.exports = mongoose.model("Contact", contactSchema);

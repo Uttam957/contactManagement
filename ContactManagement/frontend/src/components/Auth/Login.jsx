@@ -20,7 +20,7 @@ export default function Login() {
 
             navigate('/dashboard');
         } catch (err) {
-            setError(err.response?.data.msg || 'Login Failed');
+            setError(err.response?.data?.message || 'Login Failed');
         }
     };
 

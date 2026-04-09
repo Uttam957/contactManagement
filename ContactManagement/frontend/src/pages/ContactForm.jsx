@@ -15,17 +15,31 @@ export default function ContactForm() {
                 setForm(res.data);
             });
         }
-    }, [id]);
+    }, [id, isEdit]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        const formData = new FormData();
+        formData.append("name", form.name);
+        formData.append("email", form.email);
+        formData.append("phone", form.phone);
+        formData.append("address", form.address);
+
         try {
             if (isEdit) {
-                await axios.put(`/contacts/${id}`, form);
+                await axios.put(`/contacts/${id}`, formData,{
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                    },
+                });
             }
             else {
-                await axios.post('/contacts', form);
+                await axios.post('/contacts', formData,{
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                    },
+                });
             }
             navigate('/dashboard');
         } catch (err) { alert('Submit Failed'); }
